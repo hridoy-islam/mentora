@@ -5,6 +5,8 @@ import { Eye, EyeOff } from 'lucide-react';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { loginUser } from '@/redux/features/authSlice'; // Adjust path
+import { useNavigate } from 'react-router-dom';
+import { VERIFY_EMAIL_KEY } from '@/pages/auth/verify';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -31,6 +33,7 @@ interface LoginFormProps {
 
 export function LoginForm({ onSuccess, onSwitchToSignup }: LoginFormProps) {
   const dispatch = useDispatch<any>(); // Type as AppDispatch if available
+  const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -46,7 +49,13 @@ export function LoginForm({ onSuccess, onSwitchToSignup }: LoginFormProps) {
       const result = await dispatch(loginUser(data));
       
       // Check for success based on your Thunk implementation (usually result.payload or result.meta.requestStatus)
-      if (loginUser.fulfilled.match(result)) {
+      const payload = (result as any)?.payload?.data;
+      if (loginUser.fulfilled.match(result) && payload?.isVerified === false) {
+        // Email not verified: backend has sent an OTP
+        const email = payload.email || data.email;
+        localStorage.setItem(VERIFY_EMAIL_KEY, email);
+        navigate('/verify-account', { state: { email } });
+      } else if (loginUser.fulfilled.match(result)) {
         onSuccess();
       } else {
         // Handle error manually if needed or rely on global toast

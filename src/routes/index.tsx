@@ -7,6 +7,7 @@ import { Suspense, lazy } from 'react';
 import { Navigate, Outlet, useRoutes } from 'react-router-dom';
 import Otp from '@/pages/auth/otp';
 import NewPassword from '@/pages/auth/new-password';
+import VerifyEmailPage from '@/pages/auth/verify';
 import AdminLayout from '@/components/layout/admin-layout';
 import PublicLayout from '@/components/layout/public-layout';
 import HomePage from '@/pages/homePage';
@@ -347,6 +348,11 @@ export default function AppRouter() {
           index: true
         },
         {
+          path: '/verify-email',
+          element: <VerifyEmailPage />,
+          index: true
+        },
+        {
           path: '/404',
           element: <NotFound />
         },
@@ -359,7 +365,15 @@ export default function AppRouter() {
     }
   ];
 
-  const routes = useRoutes([...StudentRoutes,...publicRoutes, ...adminRoutes]);
+  // Standalone full-screen page (no public layout) for unverified users after login
+  const standaloneRoutes = [
+    {
+      path: '/verify-account',
+      element: <VerifyEmailPage variant="plain" />
+    }
+  ];
+
+  const routes = useRoutes([...standaloneRoutes, ...StudentRoutes,...publicRoutes, ...adminRoutes]);
 
   return routes;
 }

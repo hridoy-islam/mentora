@@ -108,10 +108,13 @@ export const loginUser = createAsyncThunk<UserResponse, UserCredentials>(
 
     const response = await request.data;
 
-    localStorage.setItem(
-      'mentora',
-      JSON.stringify(response.data.accessToken)
-    );
+    // Unverified accounts get no token; the page redirects to email verification
+    if (response?.data?.accessToken) {
+      localStorage.setItem(
+        'mentora',
+        JSON.stringify(response.data.accessToken)
+      );
+    }
     return response;
   }
 );
@@ -189,13 +192,14 @@ export const validateRequestOtp = createAsyncThunk<
 export const verifyEmail = createAsyncThunk(
   'auth/verifyEmail',
   async (
-    { email, otp }: { email: string; otp: string },
+    { email, otp, login }: { email: string; otp: string; login?: boolean },
     { rejectWithValue }
   ) => {
     try {
       const response = await axios.patch(
         `${import.meta.env.VITE_API_URL}/auth/verifyemail`,
-        { email, otp }
+        { email, otp, login },
+        { withCredentials: true }
       );
       return response.data;
     } catch (err) {
@@ -248,6 +252,14 @@ const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
+    // Log in with an access token (e.g. issued after email verification)
+    setLoggedInUser(state, action) {
+      const token = action.payload;
+      localStorage.setItem('mentora', JSON.stringify(token));
+      state.token = token;
+      state.user = jwtDecode(token);
+      state.error = null;
+    },
     resetError(state) {
       state.error = null; // Reset the error state
     },
@@ -268,6 +280,13 @@ const authSlice = createSlice({
       })
       .addCase(loginUser.fulfilled, (state, action: any) => {
         state.loading = false;
+        if (!action.payload?.data?.accessToken) {
+          // Email not verified yet — stay logged out
+          state.user = null;
+          state.token = null;
+          state.error = null;
+          return;
+        }
         state.token = action.payload.data.accessToken;
         const decodedUser = jwtDecode(action.payload.data.accessToken);
 
@@ -356,16 +375,9 @@ const authSlice = createSlice({
         state.loading = true;
         state.error = null;
       })
-      .addCase(verifyEmail.fulfilled, (state, action) => {
-        const { accessToken } = action.payload.data;
-        const decoded = jwtDecode(accessToken);
-
+      .addCase(verifyEmail.fulfilled, (state) => {
+        // Verification doesn't log the user in; they sign in afterwards
         state.loading = false;
-        state.token = accessToken;
-        state.user = {
-          ...decoded,
-          isValided: true
-        };
         state.error = null;
       })
       .addCase(verifyEmail.rejected, (state, action) => {
@@ -375,6 +387,11 @@ const authSlice = createSlice({
   }
 });
 
-export const { resetError, updateAuthIsCompleted, updateAuthIsValided } =
+export const {
+  resetError,
+  updateAuthIsCompleted,
+  updateAuthIsValided,
+  setLoggedInUser
+} =
   authSlice.actions;
 export default authSlice.reducer;

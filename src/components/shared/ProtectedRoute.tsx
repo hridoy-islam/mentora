@@ -9,6 +9,17 @@ const ProtectedRoute = ({ children }) => {
     return <Navigate to="/" replace />;
   }
 
+  if (!user.isVerified) {
+    // Email not verified: block the dashboard and send a fresh OTP
+    return (
+      <Navigate
+        to="/verify-account"
+        replace
+        state={{ email: user.email, sendOtp: true }}
+      />
+    );
+  }
+
   return children; // If user exists, render the children (dashboard)
 };
 

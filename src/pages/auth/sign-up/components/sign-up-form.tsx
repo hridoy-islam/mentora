@@ -8,7 +8,8 @@ import type { HTMLAttributes } from 'react';
 
 import axiosInstance from '@/lib/axios';
 import { useToast } from '@/components/ui/use-toast';
-import { useRouter } from '@/routes/hooks';
+import { useNavigate } from 'react-router-dom';
+import { VERIFY_EMAIL_KEY } from '@/pages/auth/verify';
 import {
   Form,
   FormControl,
@@ -53,7 +54,7 @@ export function SignUpForm({ className, user = {}, ...props }: SignUpFormProps) 
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
-  const router = useRouter();
+  const navigate = useNavigate();
 
   const form = useForm<SignUpFormValues>({
     resolver: zodResolver(signUpSchema),
@@ -79,8 +80,9 @@ export function SignUpForm({ className, user = {}, ...props }: SignUpFormProps) 
     try {
       const response = await axiosInstance.post('/auth/signup', data);
       if (response?.data?.success) {
-        toast({ title: 'Success', description: 'Account created.', className: "bg-supperagent text-white" });
-        router.push('/login');
+        toast({ title: 'Success', description: 'Account created. Please verify your email.', className: "bg-supperagent text-white" });
+        localStorage.setItem(VERIFY_EMAIL_KEY, data.email);
+        navigate('/verify-email', { state: { email: data.email, sendOtp: true } });
       } else {
         toast({ title: 'Failed', description: response.data.message, variant: 'destructive' });
       }

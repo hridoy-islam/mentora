@@ -19,7 +19,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { VERIFY_EMAIL_KEY } from '@/pages/auth/verify';
 import * as z from 'zod';
 import {
   useSignInWithFacebook,
@@ -50,6 +51,7 @@ export default function UserAuthForm() {
   const [signInWithFacebook, facebookUser, fLoading] = useSignInWithFacebook(firebaseAuth);
   
   const router = useRouter();
+  const navigate = useNavigate();
   const { loading, error } = useSelector((state: any) => state.auth);
   const dispatch = useDispatch<AppDispatch>();
   const { user } = useSelector((state: any) => state.auth);
@@ -67,7 +69,15 @@ export default function UserAuthForm() {
   });
 
   const onSubmit = async (data: UserFormValue) => {
-    await dispatch(loginUser(data));
+    const result: any = await dispatch(loginUser(data));
+    const payload = result?.payload?.data;
+
+    // Email not verified: backend has sent an OTP, go to the verify page
+    if (loginUser.fulfilled.match(result) && payload?.isVerified === false) {
+      const email = payload.email || data.email;
+      localStorage.setItem(VERIFY_EMAIL_KEY, email);
+      navigate('/verify-account', { state: { email } });
+    }
   };
 
   useEffect(() => {
