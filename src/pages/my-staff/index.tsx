@@ -275,7 +275,7 @@ export default function MyStaffPage() {
       <Card>
         <CardHeader className="relative overflow-hidden ">
           {/* Decorative Gradient Blob for visual interest */}
-          <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-supperagent/5 blur-3xl" />
+          <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-supperagent/5 blur-3xl pointer-events-none" />
 
           <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
             {/* Left Section: Title & Search */}

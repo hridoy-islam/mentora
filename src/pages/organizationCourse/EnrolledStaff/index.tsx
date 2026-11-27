@@ -16,7 +16,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { BlinkingDots } from '@/components/shared/blinking-dots';
 import { Progress } from '@/components/ui/progress';
-import { PDFDownloadLink } from '@react-pdf/renderer';
+import { pdf } from '@react-pdf/renderer';
 import moment from 'moment';
 import { DataTablePagination } from '@/components/shared/data-table-pagination';
 import { CertificatePDF } from '@/pages/studentCertificates/components/CertificatePDF';
@@ -37,6 +37,7 @@ interface EnrolledCourse {
   startDate?: string;
   completedDate?: string;
   updatedAt?: string;
+  refId?: string;
 }
 
 export default function StaffStudentCoursesPage() {
@@ -65,6 +66,45 @@ export default function StaffStudentCoursesPage() {
   const [completedPage, setCompletedPage] = useState(1);
   const [completedTotalPages, setCompletedTotalPages] = useState(1);
   const [completedLimit, setCompletedLimit] = useState(100);
+
+  // Certificate generation (on demand, per row)
+  const [generatingId, setGeneratingId] = useState<string | null>(null);
+
+  const handleViewCertificate = async (enrollment: EnrolledCourse) => {
+    // Open the tab synchronously so the popup blocker allows it
+    const win = window.open('', '_blank');
+    setGeneratingId(enrollment._id);
+    try {
+      const blob = await pdf(
+        <CertificatePDF
+          studentName={studentName || enrollment.studentId?.name}
+          courseTitle={enrollment.courseId.title}
+          date={moment(enrollment.completedDate || enrollment.updatedAt).format('LL')}
+          certificateNo={enrollment.refId || ''}
+        />
+      ).toBlob();
+      const url = URL.createObjectURL(blob);
+      if (win) {
+        win.location.href = url;
+      } else {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${enrollment.courseId.title}-Certificate.pdf`;
+        a.click();
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (error) {
+      console.error('Error generating certificate:', error);
+      win?.close();
+      toast({
+        title: 'Error',
+        description: 'Failed to generate certificate.',
+        variant: 'destructive',
+      });
+    } finally {
+      setGeneratingId(null);
+    }
+  };
 
   // Fetch student details once
   useEffect(() => {
@@ -317,28 +357,16 @@ export default function StaffStudentCoursesPage() {
                                 : '-'}
                             </TableCell>
                             <TableCell className="text-right">
-                              <PDFDownloadLink
-                                document={
-                                  <CertificatePDF
-                                    studentName={studentName}
-                                    courseTitle={enrollment.courseId.title}
-                                    date={
-                                      enrollment.completedDate
-                                        ? moment(enrollment.completedDate).format('LL')
-                                        : moment(enrollment.updatedAt).format('LL')
-                                    }
-                                    certificateId={enrollment._id}
-                                  />
-                                }
-                                fileName={`${enrollment.courseId.title}-Certificate.pdf`}
+                              <Button
+                                size="sm"
+                                disabled={generatingId === enrollment._id}
+                                onClick={() => handleViewCertificate(enrollment)}
                               >
-                                {({ loading }) => (
-                                  <Button size="sm" disabled={loading}>
-                                    <FileText className="mr-2 h-4 w-4" />
-                                    {loading ? 'Preparing...' : 'View Certificate'}
-                                  </Button>
-                                )}
-                              </PDFDownloadLink>
+                                <FileText className="mr-2 h-4 w-4" />
+                                {generatingId === enrollment._id
+                                  ? 'Preparing...'
+                                  : 'View Certificate'}
+                              </Button>
                             </TableCell>
                           </TableRow>
                         ))

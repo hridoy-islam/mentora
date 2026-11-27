@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
   },
   courseTitle: {
     fontSize: 28,
-    fontFamily: 't',
+    fontFamily: 'Cinzel',
     fontWeight: 400,
     color: C.navy,
     marginBottom: 12,
